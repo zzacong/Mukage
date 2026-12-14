@@ -1,3 +1,6 @@
+# Local code-signing identities
+Config/*.local.xcconfig
+
 # Xcode
 build/
 *.xcuserstate

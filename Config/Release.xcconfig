@@ -1,0 +1,6 @@
+// Ad-hoc by default, so a clone with no certificate still builds. The optional
+// local file, which is gitignored, overrides the identity with a local
+// self-signed certificate so the Accessibility grant survives rebuilds.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Release.local.xcconfig"

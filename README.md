@@ -4,14 +4,11 @@ A minimal macOS menubar icon hider. *Mukage* (無影) means "no shadow": your me
 
 ## How it works
 
-Mukage adds two status items to the menubar:
+Mukage adds a single status item, the **Toggle** (a chevron). The Toggle is also the divider: while **Collapsed**, every menubar icon to its left is hidden and everything to its right stays visible. Left-click the Toggle to expand or collapse.
 
-- **Toggle** — the always-visible chevron. Left-click it to expand or collapse.
-- **Separator** — sits to the left of the Toggle. While **Collapsed** it grows wide and pushes every icon to its left off-screen; while **Expanded** it shrinks to a subtle vertical line.
+While **Expanded** all icons are visible; Mukage returns to Collapsed after 10 seconds. Hold `⌘` to keep them visible (the timer resets when you let go). Drag an icon with `⌘` held to move it left or right of the Toggle and choose whether it gets hidden. Right-click the Toggle for **Launch at Login**, **About** and **Quit**.
 
-So icons to the left of the Separator are hidden by default, and **Expanded** reveals them for 10 seconds before collapsing again. Hold `⌘` to keep them visible (the timer resets when you let go).
-
-Drag an icon with `⌘` held to move it left or right of the Separator and choose whether it gets hidden. Right-click the Toggle for **Launch at Login**, **About** and **Quit**.
+Hiding is native: Mukage reads the menubar layout through the Accessibility API to learn which apps have icons to the right of the Toggle, then holds a macOS 27 visibility assertion that allows those apps and the Toggle. If any step fails, Mukage stays Expanded and no icon disappears.
 
 ## Requirements
 
@@ -19,44 +16,48 @@ Drag an icon with `⌘` held to move it left or right of the Separator and choos
 - Xcode 27+
 - [`just`](https://github.com/casey/just)
 
+Mukage needs **Accessibility** access (System Settings › Privacy & Security › Accessibility) to read the menubar layout. Without it the Toggle still switches state, but icons are not hidden.
+
+Release builds must live in `/Applications`, because macOS 27 only recognizes menubar visibility assertions for apps installed there. Debug builds skip that check so they can run from `./build`, but the system may ignore the assertion outside `/Applications`.
+
 ## Commands
 
 ```sh
-just build        # build Debug
-just run          # build Debug and launch
-just run-release  # build Release and launch
-just install      # build Release and copy to /Applications
-just clean        # remove ./build
+just build         # build Debug
+just run           # build Debug and launch it from ./build
+just build-release # build Release
+just install       # build Release and copy it to /Applications
+just run-release   # build, install and launch /Applications/Mukage.app
+just clean         # remove ./build
 ```
 
 All builds use `-derivedDataPath ./build`, so nothing is written outside the project.
 
+## Code signing
+
+Builds are ad-hoc signed by default (`CODE_SIGN_IDENTITY = -`), so a fresh clone builds without a certificate. The Accessibility grant is tied to the code signature, so an ad-hoc build loses the grant on every rebuild.
+
+To keep the grant, sign with a local self-signed certificate: copy `Config/Debug.local.xcconfig.example` to `Config/Debug.local.xcconfig` (and `Config/Release.local.xcconfig.example` to `Config/Release.local.xcconfig`) and set `CODE_SIGN_IDENTITY` to the certificate's Common Name — `Mukage Dev` and `Mukage Production` by default. Those files are gitignored.
+
 ## Saved preferences
 
-Mukage is sandboxed, so its preferences are not in `~/Library/Preferences`.
-`defaults read com.zzacong.Mukage.dev` prints `Domain 'com.zzacong.Mukage.dev' not found`
-even while the app is running; point `defaults` at the container plist instead.
+Mukage is not sandboxed, so its preferences live in the standard location and `defaults` can read them while the app runs:
 
 ```sh
 # Release
-defaults read ~/Library/Containers/com.zzacong.Mukage/Data/Library/Preferences/com.zzacong.Mukage.plist
+defaults read com.zzacong.Mukage
 
 # Debug
-defaults read ~/Library/Containers/com.zzacong.Mukage.dev/Data/Library/Preferences/com.zzacong.Mukage.dev.plist
+defaults read com.zzacong.Mukage.dev
 ```
 
-Until something is saved the Debug plist does not exist and `defaults read` reports
-`Domain '...com.zzacong.Mukage.dev.plist' not found`. The only state Mukage can save
-is menubar item placement: its status items are named `Mukage.Toggle` and
-`Mukage.Separator`, and AppKit persists them as `NSStatusItem Preferred Position
-Mukage.Toggle` and `NSStatusItem Preferred Position Mukage.Separator`.
+The only state Mukage saves is the Toggle's menubar position: its status item is named `Mukage.Toggle`, which AppKit persists as `NSStatusItem Preferred Position Mukage.Toggle`.
 
-Quit Mukage first, then reset the saved state by deleting the file:
+Quit Mukage first, then reset the saved state by deleting the domain:
 
 ```sh
-defaults delete ~/Library/Containers/com.zzacong.Mukage.dev/Data/Library/Preferences/com.zzacong.Mukage.dev.plist
-defaults delete ~/Library/Containers/com.zzacong.Mukage/Data/Library/Preferences/com.zzacong.Mukage.plist
+defaults delete com.zzacong.Mukage.dev
+defaults delete com.zzacong.Mukage
 ```
 
-On macOS 26+ the system owns menubar layout, so the authoritative fix for a Toggle
-or Separator that sits in the wrong place is System Settings › Menu Bar.
+On macOS 26+ the system owns menubar layout, so the authoritative fix for a Toggle that sits in the wrong place is System Settings › Menu Bar.

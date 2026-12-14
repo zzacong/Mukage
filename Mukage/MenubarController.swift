@@ -7,46 +7,45 @@ final class MenubarController: NSObject {
     }
 
     private static let autoCollapseDelay: TimeInterval = 10
-    private static let expandedSeparatorWidth: CGFloat = 12
-    private static let collapsedSeparatorWidth: CGFloat = 10_000
+    private static let ownBundleIdentifier = Bundle.main.bundleIdentifier ?? ""
+    private static let excludedBundleIdentifiers: Set<String> = [
+        "com.apple.MenuBarAgent",
+        "com.apple.controlcenter",
+    ]
 
     private let toggleItem: NSStatusItem
-    private let separatorItem: NSStatusItem
     private let loginItemManager = LoginItemManager()
+    private let inventory = MenuBarInventory()
+    private let nativeVisibility = NativeVisibility()
 
     private var state: State = .expanded
     private var isCommandDown = false
     private var collapseTimer: Timer?
     private var eventMonitors: [Any] = []
+    private var visibilityGeneration = 0
 
     override init() {
-        // New status items are inserted to the left of existing ones, so creating
-        // the Toggle first puts the Separator on its left on first launch.
         toggleItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        separatorItem = NSStatusBar.system.statusItem(withLength: Self.expandedSeparatorWidth)
         super.init()
 
         toggleItem.autosaveName = "Mukage.Toggle"
-        separatorItem.autosaveName = "Mukage.Separator"
 
         toggleItem.button?.target = self
         toggleItem.button?.action = #selector(handleToggleClick(_:))
         toggleItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
-        separatorItem.button?.target = self
-        separatorItem.button?.action = #selector(handleSeparatorClick(_:))
-        separatorItem.button?.sendAction(on: [.rightMouseUp])
-
         applyAppearance()
         installEventMonitors()
 
-        // Status item windows are laid out only after the first run loop turn, and
-        // the guard needs their real frames before deciding whether collapsing is safe.
-        perform(#selector(collapseAtStartup), with: nil, afterDelay: 0.1)
+        // Status item windows are laid out only after the first run loop turn,
+        // and the accessibility snapshot needs the Toggle's placed frame.
+        perform(#selector(collapseAtStartup), with: nil, afterDelay: 0.2)
     }
 
     func tearDown() {
+        visibilityGeneration &+= 1
         invalidateCollapseTimer()
+        nativeVisibility.invalidate()
         for monitor in eventMonitors {
             NSEvent.removeMonitor(monitor)
         }
@@ -60,7 +59,7 @@ final class MenubarController: NSObject {
     @objc private func handleToggleClick(_ sender: NSStatusBarButton) {
         guard let event = NSApp.currentEvent else { return }
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
-            presentMenu(for: toggleItem)
+            presentMenu()
         } else {
             switch state {
             case .collapsed: expand()
@@ -69,15 +68,11 @@ final class MenubarController: NSObject {
         }
     }
 
-    @objc private func handleSeparatorClick(_ sender: NSStatusBarButton) {
-        // When Collapsed the Separator is an enormous invisible target; only give
-        // it the menu while Expanded, where its hit area is a small line.
-        guard state == .expanded else { return }
-        presentMenu(for: separatorItem)
-    }
-
     private func expand() {
         guard state == .collapsed else { return }
+
+        visibilityGeneration &+= 1
+        nativeVisibility.invalidate()
         state = .expanded
         applyAppearance()
         scheduleCollapseTimer()
@@ -85,24 +80,50 @@ final class MenubarController: NSObject {
 
     private func collapse() {
         guard state == .expanded else { return }
-        guard isToggleClearOfSeparator else { return }
+        guard nativeVisibility.isAvailable else { return }
+        guard canHideIconsHere else { return }
+        guard inventory.isAuthorized else {
+            inventory.requestAuthorization()
+            return
+        }
+        guard let toggleWindow = toggleItem.button?.window else { return }
 
-        state = .collapsed
-        invalidateCollapseTimer()
-        applyAppearance()
+        let toggleFrame = toggleWindow.frame
+        // A not-yet-placed Toggle has no usable frame to divide the menubar.
+        guard toggleFrame.width > 0, toggleFrame.height > 0 else { return }
+        guard let toggleScreen = screenContaining(toggleFrame) else { return }
+
+        visibilityGeneration &+= 1
+        let generation = visibilityGeneration
+
+        inventory.snapshot { [weak self] items in
+            guard let self,
+                  generation == self.visibilityGeneration,
+                  self.state == .expanded
+            else {
+                return
+            }
+
+            let visible = self.visibleBundleIdentifiers(
+                from: items,
+                toggleFrame: toggleFrame,
+                toggleScreen: toggleScreen
+            )
+            self.nativeVisibility.activate(visibleBundleIdentifiers: visible) { [weak self] succeeded in
+                guard let self, generation == self.visibilityGeneration else { return }
+                if succeeded {
+                    self.state = .collapsed
+                    self.invalidateCollapseTimer()
+                } else {
+                    self.state = .expanded
+                }
+                self.applyAppearance()
+            }
+        }
     }
 
     private func applyAppearance() {
-        switch state {
-        case .collapsed:
-            separatorItem.length = Self.collapsedSeparatorWidth
-            separatorItem.button?.image = nil
-            toggleItem.button?.image = toggleImage(expanded: false)
-        case .expanded:
-            separatorItem.length = Self.expandedSeparatorWidth
-            separatorItem.button?.image = Self.separatorImage
-            toggleItem.button?.image = toggleImage(expanded: true)
-        }
+        toggleItem.button?.image = toggleImage(expanded: state == .expanded)
     }
 
     private func toggleImage(expanded: Bool) -> NSImage? {
@@ -114,28 +135,87 @@ final class MenubarController: NSObject {
         return image
     }
 
-    /// Collapsing gives the Separator an enormous width, so the Toggle must sit
-    /// to its right or it would be pushed off-screen along with the hidden icons.
-    private var isToggleClearOfSeparator: Bool {
-        guard let separatorWindow = separatorItem.button?.window,
-              let toggleWindow = toggleItem.button?.window,
-              separatorWindow.frame.height > 0,
-              toggleWindow.frame.height > 0
-        else {
-            return true
-        }
-        return separatorWindow.frame.origin.x < toggleWindow.frame.origin.x
+    /// macOS 27 only honors menubar visibility restrictions for bundles in
+    /// `/Applications`. Debug builds run from `./build`, so they are exempt.
+    private var canHideIconsHere: Bool {
+#if DEBUG
+        true
+#else
+        Bundle.main.bundleURL
+            .resolvingSymlinksInPath()
+            .standardizedFileURL
+            .path
+            .hasPrefix("/Applications/")
+#endif
     }
 
-    private static let separatorImage: NSImage = {
-        let image = NSImage(size: NSSize(width: 1, height: 12), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: rect.width / 2, yRadius: rect.width / 2).fill()
-            return true
+    private func screenContaining(_ frame: CGRect) -> NSScreen? {
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        if let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) {
+            return screen
         }
-        image.isTemplate = true
-        return image
-    }()
+        return NSScreen.screens.first { $0.frame.intersects(frame) }
+    }
+
+    /// A bundle stays visible when any of its icons sits to the right of the
+    /// Toggle. Unreadable apps fail open so we never hide what we cannot see.
+    private func visibleBundleIdentifiers(
+        from items: [MenuBarInventory.Item],
+        toggleFrame: CGRect,
+        toggleScreen: NSScreen
+    ) -> Set<String> {
+        let isRightToLeft = NSApp.userInterfaceLayoutDirection == .rightToLeft
+        var visible: Set<String> = []
+
+        for item in items {
+            guard let bundleIdentifier = item.bundleIdentifier,
+                  bundleIdentifier != Self.ownBundleIdentifier,
+                  !Self.excludedBundleIdentifiers.contains(bundleIdentifier)
+            else {
+                continue
+            }
+
+            if item.isUnreadable {
+                visible.insert(bundleIdentifier)
+                continue
+            }
+
+            guard isOnDisplay(item.frame, of: toggleScreen) else { continue }
+
+            // Accessibility x is screen-absolute, so it compares directly with
+            // the AppKit Toggle frame; only y needs a coordinate flip.
+            let isRightOfToggle = isRightToLeft
+                ? item.frame.midX <= toggleFrame.midX
+                : item.frame.midX >= toggleFrame.midX
+            if isRightOfToggle {
+                visible.insert(bundleIdentifier)
+            }
+        }
+
+        return visible
+    }
+
+    private func isOnDisplay(_ axFrame: CGRect, of screen: NSScreen) -> Bool {
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        let appKitFrame = CGRect(
+            x: axFrame.minX,
+            y: primaryHeight - axFrame.maxY,
+            width: axFrame.width,
+            height: axFrame.height
+        )
+
+        let candidates = NSScreen.screens.filter { candidate in
+            appKitFrame.midX >= candidate.frame.minX && appKitFrame.midX < candidate.frame.maxX
+        }
+        guard !candidates.isEmpty else { return true }
+
+        // Stacked displays share a horizontal range, so the menu bar's top edge
+        // disambiguates which display the icon belongs to.
+        let nearest = candidates.min {
+            abs($0.frame.maxY - appKitFrame.maxY) < abs($1.frame.maxY - appKitFrame.maxY)
+        }
+        return nearest?.frame == screen.frame
+    }
 
     private func scheduleCollapseTimer() {
         invalidateCollapseTimer()
@@ -190,16 +270,36 @@ final class MenubarController: NSObject {
         scheduleCollapseTimer()
     }
 
-    private func presentMenu(for item: NSStatusItem) {
+    private func presentMenu() {
         // Assigning the menu only for this click keeps left-click toggling the
         // state; a permanently assigned menu would swallow the left-click.
-        item.menu = makeMenu()
-        item.button?.performClick(nil)
-        item.menu = nil
+        toggleItem.menu = makeMenu()
+        toggleItem.button?.performClick(nil)
+        toggleItem.menu = nil
     }
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
+
+        if !canHideIconsHere {
+            let moveToApplications = NSMenuItem(
+                title: "Move to /Applications to hide icons",
+                action: nil,
+                keyEquivalent: ""
+            )
+            moveToApplications.isEnabled = false
+            menu.addItem(moveToApplications)
+            menu.addItem(.separator())
+        } else if !inventory.isAuthorized {
+            let grantAccess = NSMenuItem(
+                title: "Grant Accessibility Access…",
+                action: #selector(grantAccessibility),
+                keyEquivalent: ""
+            )
+            grantAccess.target = self
+            menu.addItem(grantAccess)
+            menu.addItem(.separator())
+        }
 
         let launchAtLogin = NSMenuItem(
             title: "Launch at Login",
@@ -221,6 +321,16 @@ final class MenubarController: NSObject {
         menu.addItem(quit)
 
         return menu
+    }
+
+    @objc private func grantAccessibility() {
+        inventory.requestAuthorization()
+        guard let url = URL(
+            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        ) else {
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
 
     @objc private func toggleLaunchAtLogin() {

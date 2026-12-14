@@ -1,0 +1,6 @@
+// Copy this file to Debug.local.xcconfig to sign Debug builds with a local
+// self-signed certificate, so the Accessibility grant survives rebuilds. The
+// copy is gitignored, so the repository never names a keychain identity.
+//
+// The certificate name is the Common Name shown in Keychain Access.
+CODE_SIGN_IDENTITY = Mukage Dev

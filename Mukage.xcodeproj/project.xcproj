@@ -14,6 +14,14 @@
     { "kind": "folder", "path": "Mukage", "target-membership": [ "Mukage" ] },
     {
       "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Debug.xcconfig" },
+        { "path": "Release.xcconfig" },
+      ],
+    },
+    {
+      "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Mukage.app", "id": "CADE1EFE30CFBA64005D16F1", "type": "wrapper.application", "index": false },
@@ -26,6 +34,10 @@
       "id": "CADE1EFD30CFBA64005D16F1",
       "product": "Products/Mukage.app",
       "product-type": "application",
+      "specialized-configurations": [
+        { "name": "Debug", "file": "Config/Debug.xcconfig" },
+        { "name": "Release", "file": "Config/Release.xcconfig" },
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
@@ -35,13 +47,14 @@
         "ASSETCATALOG_COMPILER_APPICON_NAME[config=Debug]": "AppIconDev",
         "ASSETCATALOG_COMPILER_APPICON_NAME[config=Release]": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
-        "CODE_SIGN_STYLE": "Automatic",
+        "CODE_SIGN_STYLE": "Manual",
         "COMBINE_HIDPI_IMAGES": "YES",
         "CURRENT_PROJECT_VERSION": "1",
-        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_APP_SANDBOX": "NO",
         "ENABLE_PREVIEWS": "YES",
-        "ENABLE_USER_SELECTED_FILES": "readonly",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_KEY_CFBundleDisplayName[config=Debug]": "Mukage Dev",
+        "INFOPLIST_KEY_CFBundleDisplayName[config=Release]": "Mukage",
         "INFOPLIST_KEY_LSUIElement": "YES",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
         "LD_RUNPATH_SEARCH_PATHS": [
@@ -52,11 +65,11 @@
         "PRODUCT_BUNDLE_IDENTIFIER[config=Debug]": "com.zzacong.Mukage.dev",
         "PRODUCT_BUNDLE_IDENTIFIER[config=Release]": "com.zzacong.Mukage",
         "PRODUCT_NAME": "$(TARGET_NAME)",
-        "REGISTER_APP_GROUPS": "YES",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_OBJC_BRIDGING_HEADER": "Mukage/Mukage-Bridging-Header.h",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",
       },

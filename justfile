@@ -13,19 +13,20 @@ build:
 build-release:
     @xcodebuild -project Mukage.xcodeproj -scheme Mukage -configuration Release -derivedDataPath {{derived}} build
 
-# Build Debug and launch the app
+# Build Debug and launch it from the build directory
 run: build
     @open {{derived}}/Build/Products/Debug/Mukage.app
 
-# Build Release and launch the app
-run-release: build-release
-    @open {{derived}}/Build/Products/Release/Mukage.app
-
 # Build Release and copy it into /Applications
 install: build-release
+    @pkill -x Mukage || true
     @rm -rf /Applications/Mukage.app
     @cp -R {{derived}}/Build/Products/Release/Mukage.app /Applications/Mukage.app
     @echo "Installed /Applications/Mukage.app"
+
+# Build Release, install it, and launch the installed copy
+run-release: install
+    @open /Applications/Mukage.app
 
 # Remove all build artifacts
 clean:

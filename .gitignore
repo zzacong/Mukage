@@ -2,6 +2,7 @@
 build/
 DerivedData/
 *.xcuserstate
+*.xcresult
 xcuserdata/
 *.hmap
 *.ipa

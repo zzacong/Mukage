@@ -8,6 +8,10 @@ Mukage is a small SwiftUI app. All code lives in the single `Mukage` target unde
 xcodebuild -scheme Mukage build
 ```
 
+## Domain
+
+Terms live in `GLOSSARY.md`. Use its vocabulary; don't invent synonyms.
+
 ## Conventions
 
 - Conventional Commits: `<type>(<scope>): <imperative description>`.

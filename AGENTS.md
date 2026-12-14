@@ -20,6 +20,6 @@ Never call `xcodebuild` without `-derivedDataPath ./build`: all build artifacts 
 - macOS 27.2+ target, Xcode 27, SwiftUI.
 - Menubar-only `LSUIElement` app: no Dock icon, no main window.
 - Debug builds use bundle ID `com.zzacong.Mukage.dev` and icon `AppIconDev`; Release uses `com.zzacong.Mukage` and `AppIcon`. Both products are named `Mukage.app` and live in different configuration folders.
-- macOS 27 only honors menubar visibility assertions for apps in `/Applications`, so Release must be installed there. Debug runs from `./build` and skips that check.
+- macOS 27 only honors menubar visibility assertions for apps in `/Applications`, so Release must be installed there (`just install` / `just run-release`). Debug runs from `./build` and refuses to collapse so it never hides its own Toggle.
 - App Sandbox is off: the sandbox blocks the Accessibility mach-lookup needed to read the menubar layout.
 - Signing identity lives only in the per-configuration `Config/*.xcconfig`, never in the project build settings, because a target-level `CODE_SIGN_IDENTITY` would shadow the gitignored `Config/*.local.xcconfig` override.

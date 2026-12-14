@@ -135,18 +135,15 @@ final class MenubarController: NSObject {
         return image
     }
 
-    /// macOS 27 only honors menubar visibility restrictions for bundles in
-    /// `/Applications`. Debug builds run from `./build`, so they are exempt.
+    /// macOS 27 only keeps an app's own status item visible under a visibility
+    /// restriction when it runs from `/Applications`. Refuse to collapse
+    /// anywhere else so Mukage never hides its own Toggle.
     private var canHideIconsHere: Bool {
-#if DEBUG
-        true
-#else
         Bundle.main.bundleURL
             .resolvingSymlinksInPath()
             .standardizedFileURL
             .path
             .hasPrefix("/Applications/")
-#endif
     }
 
     private func screenContaining(_ frame: CGRect) -> NSScreen? {

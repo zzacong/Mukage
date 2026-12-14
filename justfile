@@ -22,6 +22,7 @@ install: build-release
     @pkill -x Mukage || true
     @rm -rf /Applications/Mukage.app
     @cp -R {{derived}}/Build/Products/Release/Mukage.app /Applications/Mukage.app
+    @/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Mukage.app
     @echo "Installed /Applications/Mukage.app"
 
 # Build Release, install it, and launch the installed copy

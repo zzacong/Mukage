@@ -42,23 +42,6 @@ To keep the grant, sign with a local self-signed certificate: copy `Config/Debug
 
 ## Saved preferences
 
-Mukage is not sandboxed, so its preferences live in the standard location and `defaults` can read them while the app runs:
+Mukage stores no `UserDefaults` preferences of its own — **Launch at Login** is managed by macOS via `SMAppService`, and on macOS 27 menubar icon order is persisted by the system (`MenuBarAgent`) rather than in the app's plist. Because nothing writes to `com.zzacong.Mukage` or `com.zzacong.Mukage.dev`, `defaults read` will report `Domain ... not found`.
 
-```sh
-# Release
-defaults read com.zzacong.Mukage
-
-# Debug
-defaults read com.zzacong.Mukage.dev
-```
-
-The only state Mukage saves is the Toggle's menubar position: its status item is named `Mukage.Toggle`, which AppKit persists as `NSStatusItem Preferred Position Mukage.Toggle`.
-
-Quit Mukage first, then reset the saved state by deleting the domain:
-
-```sh
-defaults delete com.zzacong.Mukage.dev
-defaults delete com.zzacong.Mukage
-```
-
-On macOS 26+ the system owns menubar layout, so the authoritative fix for a Toggle that sits in the wrong place is System Settings › Menu Bar.
+To change or reset where the Toggle sits in the menubar, `⌘`-drag it or use **System Settings › Menu Bar**.

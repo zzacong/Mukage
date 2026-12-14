@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Pinned to xcode-27 because the project uses Xcode 27's project.xcproj
+    # format and targets macOS 27.2+.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -version | grep -qE '^Xcode 27\.'
+
+      - name: Build Debug
+        run: |
+          xcodebuild -project Mukage.xcodeproj -scheme Mukage \
+            -configuration Debug -destination 'generic/platform=macOS' \
+            -derivedDataPath ./build build
+
+      - name: Build Release
+        run: |
+          xcodebuild -project Mukage.xcodeproj -scheme Mukage \
+            -configuration Release -destination 'generic/platform=macOS' \
+            -derivedDataPath ./build build
+
+      - name: Verify signatures
+        run: |
+          codesign --verify --deep --strict ./build/Build/Products/Debug/MukageDev.app
+          codesign --verify --deep --strict ./build/Build/Products/Release/Mukage.app

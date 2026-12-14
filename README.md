@@ -18,15 +18,16 @@ Hiding is native: Mukage reads the menubar layout through the Accessibility API 
 
 Mukage needs **Accessibility** access (System Settings › Privacy & Security › Accessibility) to read the menubar layout. Without it the Toggle still switches state, but icons are not hidden.
 
-Release builds must live in `/Applications`, because macOS 27 only recognizes menubar visibility assertions for apps installed there. Debug builds skip that check so they can run from `./build`, but the system may ignore the assertion outside `/Applications`.
+Mukage must live in `/Applications`, because macOS 27 only keeps an app's own Toggle visible under a menubar visibility assertion when it runs from there. Debug installs as `/Applications/MukageDev.app` and Release as `/Applications/Mukage.app`, so they can run side-by-side.
 
 ## Commands
 
 ```sh
 just build         # build Debug
-just run           # build Debug and launch it from ./build
+just install-dev   # build Debug and copy it to /Applications/MukageDev.app
+just run           # build, install and launch /Applications/MukageDev.app
 just build-release # build Release
-just install       # build Release and copy it to /Applications
+just install       # build Release and copy it to /Applications/Mukage.app
 just run-release   # build, install and launch /Applications/Mukage.app
 just clean         # remove ./build
 ```

@@ -26,7 +26,37 @@ just build        # build Debug
 just run          # build Debug and launch
 just run-release  # build Release and launch
 just install      # build Release and copy to /Applications
-just clean        # remove ./DerivedData
+just clean        # remove ./build
 ```
 
-All builds use `-derivedDataPath ./DerivedData`, so nothing is written outside the project.
+All builds use `-derivedDataPath ./build`, so nothing is written outside the project.
+
+## Saved preferences
+
+Mukage is sandboxed, so its preferences are not in `~/Library/Preferences`.
+`defaults read com.zzacong.Mukage.dev` prints `Domain 'com.zzacong.Mukage.dev' not found`
+even while the app is running; point `defaults` at the container plist instead.
+
+```sh
+# Release
+defaults read ~/Library/Containers/com.zzacong.Mukage/Data/Library/Preferences/com.zzacong.Mukage.plist
+
+# Debug
+defaults read ~/Library/Containers/com.zzacong.Mukage.dev/Data/Library/Preferences/com.zzacong.Mukage.dev.plist
+```
+
+Until something is saved the Debug plist does not exist and `defaults read` reports
+`Domain '...com.zzacong.Mukage.dev.plist' not found`. The only state Mukage can save
+is menubar item placement: its status items are named `Mukage.Toggle` and
+`Mukage.Separator`, and AppKit persists them as `NSStatusItem Preferred Position
+Mukage.Toggle` and `NSStatusItem Preferred Position Mukage.Separator`.
+
+Quit Mukage first, then reset the saved state by deleting the file:
+
+```sh
+defaults delete ~/Library/Containers/com.zzacong.Mukage.dev/Data/Library/Preferences/com.zzacong.Mukage.dev.plist
+defaults delete ~/Library/Containers/com.zzacong.Mukage/Data/Library/Preferences/com.zzacong.Mukage.plist
+```
+
+On macOS 26+ the system owns menubar layout, so the authoritative fix for a Toggle
+or Separator that sits in the wrong place is System Settings › Menu Bar.

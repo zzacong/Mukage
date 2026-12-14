@@ -11,9 +11,9 @@ Use the `justfile`; run `just` to list recipes.
 - `just build` / `just build-release` — Debug and Release builds.
 - `just run` / `just run-release` — build and launch.
 - `just install` — build Release and copy to `/Applications`.
-- `just clean` — remove `./DerivedData`.
+- `just clean` — remove `./build`.
 
-Never call `xcodebuild` without `-derivedDataPath ./DerivedData`: all build artifacts must stay inside the workspace.
+Never call `xcodebuild` without `-derivedDataPath ./build`: all build artifacts must stay inside the workspace.
 
 ## Project
 

@@ -1,5 +1,5 @@
 # Build artifacts stay in the workspace.
-derived := "./DerivedData"
+derived := "./build"
 
 # List available recipes
 default:

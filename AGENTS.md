@@ -1,11 +1,14 @@
 # AGENTS.md
 
-## Agent skills
+Mukage is a small SwiftUI app. All code lives in the single `Mukage` target under `Mukage/`; there is no separate framework, package, or test target.
 
-### Issue tracker
+## Build
 
-Issues live in GitHub Issues for `zzacong/Mukage`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+```
+xcodebuild -scheme Mukage build
+```
 
-### Domain docs
+## Conventions
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Conventional Commits: `<type>(<scope>): <imperative description>`.
+- Build the simplest thing that works. No abstraction until the app actually needs it.

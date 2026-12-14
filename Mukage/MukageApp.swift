@@ -1,17 +1,25 @@
-//
-//  MukageApp.swift
-//  Mukage
-//
-//  Created by Zac Ong on 14/12/2026.
-//
-
+import AppKit
 import SwiftUI
 
 @main
 struct MukageApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        Settings {
+            EmptyView()
         }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var menubarController: MenubarController?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        menubarController = MenubarController()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        menubarController?.tearDown()
     }
 }

@@ -1,6 +1,9 @@
-# Mukage 無影
-
-A minimal macOS menubar icon hider. *Mukage* (無影) means "no shadow": your menubar icons disappear without a trace.
+<div align="center">
+  <img src="Mukage/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="140" alt="Mukage app icon" />
+  <h1>Mukage 無影</h1>
+  <p>A minimal macOS menubar icon hider.<br />
+  <em>Mukage</em> (無影) means “no shadow”: your menubar icons disappear without a trace.</p>
+</div>
 
 ## How it works
 
